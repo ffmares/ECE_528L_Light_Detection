@@ -278,6 +278,12 @@ int EUSCI_A0_UART_Rename(const char *old_name, const char *new_name)
     return 0;
 }
 
+/**
+ * @brief Register the UART device and redirect stdout for the lab's printf output.
+ * Use the TI device prefix "uart:" directly; an unprefixed filename selects host I/O.
+ * @param None
+ * @return None; leave initialization on registration or stream-open failure.
+ */
 void EUSCI_A0_UART_Init_Printf()
 {
     int ret_val;
@@ -296,13 +302,11 @@ void EUSCI_A0_UART_Init_Printf()
     // Return if there is an error
     if (ret_val) return;
 
-    fptr = fopen("uart","w");
+    // Redirect stdout directly to the registered UART device.
+    fptr = freopen("uart:", "w", stdout);
 
     // Return if there is an error
     if (fptr == 0) return;
-
-    // Redirect stdout to UART
-    freopen("uart:", "w", stdout);
 
     // Turn off buffering for stdout
     setvbuf(stdout, NULL, _IONBF, 0);

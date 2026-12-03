@@ -13,6 +13,8 @@
 
 #include "../inc/Timer_A1_Interrupt.h"
 
+void (*Timer_A1_Task)(void);
+
 void Timer_A1_Interrupt_Init(void(*task)(void), uint16_t period)
 {
     // Store the user-defined task function for use during interrupt handling
