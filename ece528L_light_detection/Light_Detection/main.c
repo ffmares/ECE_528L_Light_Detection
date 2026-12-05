@@ -29,13 +29,16 @@
 
 #define DEBUG_ACTIVE 1
 #define LUX_THRESHOLD 100
-// 83865.6 lux is the sensor's nominal full-scale limit
+// Calibrate these thresholds using the actual room and flashlight readings.
 #define LUX_UPPER_LIMIT 500
 #define MAX_DUTY_CYCLE ((TIMER_A0_PERIOD_CONSTANT * 70U) / 100U)
 
+// LUX_THRESHOLD
+// LUX_UPPER_LIMIT
 OPT3001_Result Light;
 // Shared with Timer A1: publish the double atomically in Sample_Light_Sensor.
 static volatile double lux = 0;
+static volatile uint32_t controller_ticks = 0;
 static uint16_t Duty_Cycle_Left = 0;
 static uint16_t Duty_Cycle_Right = 0;
 
@@ -81,15 +84,37 @@ int main(void)
     OPT3001_Init();
     P8->OUT &= ~0x01;
     EnableInterrupts();
+#if DEBUG_ACTIVE
+    printf("\n");
+#endif
 
     while (1)
     {
         Sample_Light_Sensor();
-#if DEBUG_ACTIVE
-        printf("\nLight Sensor Exponent: %d\n", (int)Light.Exponent);
-        printf("Light Sensor Mantissa: %d\n", (int)Light.Result);
-        printf("Light Sensor Lux: %f\n\n", lux);
-#endif
+//#if DEBUG_ACTIVE
+//        void Controller_1(void);
+//        printf("\nLight Sensor Exponent: %d\n", (int)Light.Exponent);
+//        printf("Light Sensor Mantissa: %d\n", (int)Light.Result);
+//        printf("Light Sensor Lux: %f\n", lux);
+//        // Snapshot related registers together; never print from the timer ISR.
+//        {
+//            uint32_t interrupt_state = __get_PRIMASK();
+//            uint32_t ticks;
+//            uint16_t left_pwm, right_pwm, period;
+//            uint8_t enables;
+//            DisableInterrupts();
+//            ticks = controller_ticks;
+//            left_pwm = TIMER_A0->CCR[4];
+//            right_pwm = TIMER_A0->CCR[3];
+//            period = TIMER_A0->CCR[0];
+//            enables = P3->OUT & 0xC0;
+//            __set_PRIMASK(interrupt_state);
+//            printf("Motor: ticks=%lu PWM L=%u R=%u period=%u enable=0x%02X\n\n",
+//                   (unsigned long)ticks, (unsigned int)left_pwm,
+//                   (unsigned int)right_pwm, (unsigned int)period,
+//                   (unsigned int)enables);
+//        }
+//#endif
         // Keep the procedure's sampling delay even with debug printing disabled.
         Clock_Delay1ms(100);
     }
@@ -125,6 +150,7 @@ void Controller_1(void)
 
 void Timer_A1_Periodic_Task(void)
 {
+    controller_ticks++;
     Controller_1();
 }
 
